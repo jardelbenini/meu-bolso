@@ -1,0 +1,62 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'armazenamento_exception.dart';
+
+/// Acesso de baixo nível ao armazenamento local.
+///
+/// Usamos o shared_preferences porque o app roda no Flutter Web, onde ele
+/// grava no localStorage do navegador (o sqflite não funciona na Web).
+/// Cada coleção (categorias, transações) é salva como uma lista JSON em
+/// uma chave própria. Os serviços de cada modelo usam esta classe e não
+/// precisam saber como os dados são gravados.
+class DatabaseService {
+  static const chaveCategorias = 'categorias';
+  static const chaveTransacoes = 'transacoes';
+
+  // Uma única instância para todo o app (singleton simples).
+  static final DatabaseService instance = DatabaseService._();
+  DatabaseService._();
+
+  Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+
+  /// Indica se a chave já foi gravada alguma vez. Serve para diferenciar
+  /// "primeira execução" de "o usuário apagou tudo".
+  Future<bool> existe(String chave) async {
+    final prefs = await _prefs;
+    return prefs.containsKey(chave);
+  }
+
+  /// Lê a lista salva na [chave]. Retorna lista vazia se nada foi salvo.
+  Future<List<Map<String, dynamic>>> lerLista(String chave) async {
+    final prefs = await _prefs;
+    final texto = prefs.getString(chave);
+    if (texto == null || texto.isEmpty) return [];
+
+    try {
+      final dados = jsonDecode(texto) as List<dynamic>;
+      return dados.cast<Map<String, dynamic>>();
+    } on FormatException {
+      throw const ArmazenamentoException(
+        'Os dados salvos estão corrompidos e não puderam ser lidos.',
+      );
+    } on TypeError {
+      throw const ArmazenamentoException(
+        'Os dados salvos estão em um formato inesperado.',
+      );
+    }
+  }
+
+  /// Substitui a lista salva na [chave] pelos [itens] informados.
+  Future<void> salvarLista(String chave, List<Map<String, dynamic>> itens) async {
+    final prefs = await _prefs;
+    final sucesso = await prefs.setString(chave, jsonEncode(itens));
+    if (!sucesso) {
+      throw const ArmazenamentoException('Não foi possível salvar os dados.');
+    }
+  }
+
+  /// Gera um identificador único baseado no horário atual.
+  String gerarId() => DateTime.now().microsecondsSinceEpoch.toString();
+}
