@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
-import 'screens/categorias_screen.dart';
+import 'screens/inicio_screen.dart';
 
-void main() {
+Future<void> main() async {
+  // Carrega nomes de meses/dias em português antes de abrir o app,
+  // usados pelo DateFormat (ex.: "Dezembro 2026").
+  await initializeDateFormatting('pt_BR');
+  Intl.defaultLocale = 'pt_BR';
   runApp(const MeuBolsoApp());
 }
 
-/// Raiz do aplicativo: define o tema e a tela inicial.
+/// Raiz do aplicativo: define o tema, o idioma e a tela inicial.
 class MeuBolsoApp extends StatelessWidget {
   const MeuBolsoApp({super.key});
 
@@ -15,6 +22,10 @@ class MeuBolsoApp extends StatelessWidget {
     return MaterialApp(
       title: 'Meu Bolso',
       debugShowCheckedModeBanner: false,
+      // Português nos componentes prontos (calendário, botões "Cancelar").
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
         useMaterial3: true,
@@ -22,9 +33,7 @@ class MeuBolsoApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      // Provisório: abre direto em Categorias até o dashboard e a
-      // navegação principal serem criados.
-      home: const CategoriasScreen(),
+      home: const InicioScreen(),
     );
   }
 }
