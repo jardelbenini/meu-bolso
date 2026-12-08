@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'screens/categorias_screen.dart';
+
 void main() {
   runApp(const MeuBolsoApp());
 }
@@ -20,10 +22,9 @@ class MeuBolsoApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      // Tela provisória: será substituída pelo dashboard nas próximas etapas.
-      home: const Scaffold(
-        body: Center(child: Text('Meu Bolso')),
-      ),
+      // Provisório: abre direto em Categorias até o dashboard e a
+      // navegação principal serem criados.
+      home: const CategoriasScreen(),
     );
   }
 }
