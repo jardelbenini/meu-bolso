@@ -9,6 +9,7 @@ import '../widgets/categoria_avatar.dart';
 import 'categorias_screen.dart';
 import 'transacao_detalhes_screen.dart';
 import 'transacao_form_screen.dart';
+import 'transacoes_screen.dart';
 
 /// Tela inicial. Por enquanto mostra os lançamentos e dá acesso ao cadastro
 /// e às categorias; será transformada no dashboard (saldo, resumo do mês).
@@ -74,6 +75,11 @@ class _InicioScreenState extends State<InicioScreen> {
       appBar: AppBar(
         title: const Text('Meu Bolso'),
         actions: [
+          IconButton(
+            tooltip: 'Buscar e filtrar',
+            icon: const Icon(Icons.search),
+            onPressed: () => _abrir(const TransacoesScreen()),
+          ),
           IconButton(
             tooltip: 'Categorias',
             icon: const Icon(Icons.category_outlined),
