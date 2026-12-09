@@ -3,7 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
-import 'screens/inicio_screen.dart';
+import 'screens/principal_screen.dart';
 
 Future<void> main() async {
   // Carrega nomes de meses/dias em português antes de abrir o app,
@@ -33,7 +33,7 @@ class MeuBolsoApp extends StatelessWidget {
           border: OutlineInputBorder(),
         ),
       ),
-      home: const InicioScreen(),
+      home: const PrincipalScreen(),
     );
   }
 }

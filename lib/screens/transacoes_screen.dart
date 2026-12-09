@@ -30,7 +30,6 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
   FiltroTransacoes _filtro = const FiltroTransacoes();
 
   bool _carregando = true;
-  bool _alterou = false;
   String? _erro;
 
   @override
@@ -94,37 +93,30 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
       context,
       MaterialPageRoute(builder: (_) => tela),
     );
-    if (alterou == true) {
-      _alterou = true;
-      _carregar();
-    }
+    if (alterou == true) _carregar();
   }
 
   @override
   Widget build(BuildContext context) {
-    return PopScope<bool>(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.pop(context, _alterou);
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Transações'),
-          actions: [_buildMenuOrdenacao()],
-        ),
-        floatingActionButton: FloatingActionButton(
-          tooltip: 'Nova transação',
-          onPressed: () => _abrir(const TransacaoFormScreen()),
-          child: const Icon(Icons.add),
-        ),
-        body: Column(
-          children: [
-            _buildBusca(),
-            _buildFiltros(),
-            const Divider(height: 1),
-            Expanded(child: _buildLista()),
-          ],
-        ),
+    // Esta tela é uma aba da tela principal (não é empilhada), por isso
+    // não precisa devolver resultado ao voltar.
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Transações'),
+        actions: [_buildMenuOrdenacao()],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Nova transação',
+        onPressed: () => _abrir(const TransacaoFormScreen()),
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
+        children: [
+          _buildBusca(),
+          _buildFiltros(),
+          const Divider(height: 1),
+          Expanded(child: _buildLista()),
+        ],
       ),
     );
   }
@@ -242,23 +234,38 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
     // volta para "todos" em vez de quebrar o dropdown.
     final valorValido = opcoes.containsKey(valor) ? valor : null;
 
-    return InputDecorator(
-      decoration: InputDecoration(
-        prefixIcon: Icon(icone, size: 20),
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    // Borda desenhada com DecoratedBox e não com InputDecorator: este
+    // widget fica numa linha com rolagem horizontal (largura infinita) e o
+    // InputDecorator exige largura limitada, o que quebrava a tela.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
+        borderRadius: BorderRadius.circular(8),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<T?>(
-          value: valorValido,
-          isDense: true,
-          items: [
-            DropdownMenuItem<T?>(value: null, child: Text(rotuloTodos)),
-            ...opcoes.entries.map(
-              (e) => DropdownMenuItem<T?>(value: e.key, child: Text(e.value)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icone, size: 20),
+            const SizedBox(width: 6),
+            DropdownButtonHideUnderline(
+              child: DropdownButton<T?>(
+                value: valorValido,
+                isDense: true,
+                items: [
+                  DropdownMenuItem<T?>(value: null, child: Text(rotuloTodos)),
+                  ...opcoes.entries.map(
+                    (e) => DropdownMenuItem<T?>(
+                      value: e.key,
+                      child: Text(e.value),
+                    ),
+                  ),
+                ],
+                onChanged: onChanged,
+              ),
             ),
           ],
-          onChanged: onChanged,
         ),
       ),
     );
@@ -317,14 +324,22 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
           child: Row(
             children: [
               Text('${filtradas.length} transação(ões)'),
-              const Spacer(),
-              Text(
-                'Saldo: ${Formatadores.moeda(total)}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: total >= 0
-                      ? Colors.green.shade700
-                      : Colors.red.shade700,
+              const SizedBox(width: 12),
+              // Expanded + FittedBox: valores grandes diminuem a fonte em
+              // vez de estourar a largura da tela.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'Saldo: ${Formatadores.moeda(total)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: total >= 0
+                          ? Colors.green.shade700
+                          : Colors.red.shade700,
+                    ),
+                  ),
                 ),
               ),
             ],

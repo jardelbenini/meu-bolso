@@ -7,6 +7,7 @@ import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
 import '../utils/formatadores.dart';
 import '../widgets/categoria_avatar.dart';
+import '../widgets/confirmacao_dialog.dart';
 import 'transacao_form_screen.dart';
 
 /// Mostra os dados de uma transação e permite editá-la ou excluí-la.
@@ -81,26 +82,13 @@ class _TransacaoDetalhesScreenState extends State<TransacaoDetalhesScreen> {
   }
 
   Future<void> _excluir() async {
-    final confirmou = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir transação'),
-        content: Text(
+    final confirmou = await confirmar(
+      context,
+      titulo: 'Excluir transação',
+      mensagem:
           'Deseja excluir "${_transacao!.descricao}"? Esta ação não pode ser desfeita.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
     );
-    if (confirmou != true) return;
+    if (!confirmou) return;
 
     setState(() => _excluindo = true);
     try {

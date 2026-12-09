@@ -1,33 +1,41 @@
 import 'package:flutter/material.dart';
 
 import '../models/categoria.dart';
+import '../models/resumo_mensal.dart';
+import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
 import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
-import '../utils/formatadores.dart';
-import '../widgets/categoria_avatar.dart';
-import 'categorias_screen.dart';
+import '../widgets/estado_vazio.dart';
+import '../widgets/saldo_card.dart';
+import '../widgets/seletor_mes.dart';
+import '../widgets/transacao_tile.dart';
 import 'transacao_detalhes_screen.dart';
 import 'transacao_form_screen.dart';
-import 'transacoes_screen.dart';
 
-/// Tela inicial. Por enquanto mostra os lançamentos e dá acesso ao cadastro
-/// e às categorias; será transformada no dashboard (saldo, resumo do mês).
+/// Dashboard: resumo do mês escolhido (saldo, receitas, despesas) e os
+/// últimos lançamentos desse mês.
 class InicioScreen extends StatefulWidget {
-  const InicioScreen({super.key});
+  /// Chamado ao tocar em "Ver todas"; a tela principal troca para a aba
+  /// de transações.
+  final VoidCallback? onVerTodas;
+
+  const InicioScreen({super.key, this.onVerTodas});
 
   @override
   State<InicioScreen> createState() => _InicioScreenState();
 }
 
 class _InicioScreenState extends State<InicioScreen> {
+  /// Quantos lançamentos aparecem no dashboard; o restante fica na aba
+  /// de transações.
+  static const _limiteRecentes = 5;
+
   final _transacaoService = TransacaoService();
   final _categoriaService = CategoriaService();
 
+  DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
   List<Transacao> _transacoes = [];
-
-  /// Categorias indexadas por id para achar a de cada transação sem
-  /// percorrer a lista toda a cada item.
   Map<String, Categoria> _categoriasPorId = {};
   bool _carregando = true;
   String? _erro;
@@ -72,28 +80,7 @@ class _InicioScreenState extends State<InicioScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Meu Bolso'),
-        actions: [
-          IconButton(
-            tooltip: 'Buscar e filtrar',
-            icon: const Icon(Icons.search),
-            onPressed: () => _abrir(const TransacoesScreen()),
-          ),
-          IconButton(
-            tooltip: 'Categorias',
-            icon: const Icon(Icons.category_outlined),
-            // Categorias podem ter sido renomeadas: recarrega ao voltar.
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CategoriasScreen()),
-              );
-              _carregar();
-            },
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Meu Bolso')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _abrir(const TransacaoFormScreen()),
         icon: const Icon(Icons.add),
@@ -106,60 +93,100 @@ class _InicioScreenState extends State<InicioScreen> {
   Widget _buildCorpo() {
     if (_carregando) return const Center(child: CircularProgressIndicator());
     if (_erro != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_erro!),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _carregar,
-              child: const Text('Tentar novamente'),
-            ),
-          ],
-        ),
-      );
+      return EstadoVazio.erro(mensagem: _erro!, onTentarNovamente: _carregar);
     }
-    if (_transacoes.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Nenhum lançamento ainda.\nToque em "Lançar" para registrar o primeiro.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
+
+    // Os cálculos usam a lista já carregada: trocar de mês não acessa o
+    // armazenamento de novo.
+    final resumo = ResumoMensal.calcular(
+      _transacoes,
+      ano: _mes.year,
+      mes: _mes.month,
+    );
+    final doMes = _transacoes
+        .where((t) => t.pertenceAoMes(_mes.year, _mes.month))
+        .toList();
+    final recentes = doMes.take(_limiteRecentes).toList();
 
     return RefreshIndicator(
       onRefresh: _carregar,
-      child: ListView.separated(
-        padding: const EdgeInsets.only(bottom: 88),
-        itemCount: _transacoes.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, index) {
-          final t = _transacoes[index];
-          final categoria = _categoriasPorId[t.categoriaId];
-          return ListTile(
-            leading: CategoriaAvatar(categoria: categoria),
-            title: Text(t.descricao, overflow: TextOverflow.ellipsis),
-            subtitle: Text(
-              '${categoria?.nome ?? 'Sem categoria'} • ${Formatadores.data(t.data)}',
-            ),
-            trailing: Text(
-              '${t.isReceita ? '+' : '-'} ${Formatadores.moeda(t.valor)}',
-              style: TextStyle(
-                color: t.isReceita
-                    ? Colors.green.shade700
-                    : Colors.red.shade700,
-                fontWeight: FontWeight.w600,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+        children: [
+          SeletorMes(mes: _mes, onChanged: (m) => setState(() => _mes = m)),
+          const SizedBox(height: 8),
+          SaldoCard(resumo: resumo),
+          const SizedBox(height: 16),
+          _buildAtalhos(),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Text(
+                'Últimos lançamentos',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const Spacer(),
+              if (doMes.length > _limiteRecentes && widget.onVerTodas != null)
+                TextButton(
+                  onPressed: widget.onVerTodas,
+                  child: Text('Ver todas (${doMes.length})'),
+                ),
+            ],
+          ),
+          if (recentes.isEmpty)
+            const SizedBox(
+              height: 200,
+              child: EstadoVazio(
+                icone: Icons.receipt_long,
+                mensagem:
+                    'Nenhum lançamento neste mês.\n'
+                    'Toque em "Lançar" para registrar.',
+              ),
+            )
+          else
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final t in recentes)
+                    TransacaoTile(
+                      transacao: t,
+                      categoria: _categoriasPorId[t.categoriaId],
+                      onTap: () =>
+                          _abrir(TransacaoDetalhesScreen(transacaoId: t.id)),
+                    ),
+                ],
               ),
             ),
-            onTap: () => _abrir(TransacaoDetalhesScreen(transacaoId: t.id)),
-          );
-        },
+        ],
       ),
+    );
+  }
+
+  /// Botões rápidos para lançar receita ou despesa já com o tipo escolhido.
+  Widget _buildAtalhos() {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _abrir(
+              const TransacaoFormScreen(tipoInicial: TipoTransacao.receita),
+            ),
+            icon: Icon(Icons.arrow_upward, color: Colors.green.shade700),
+            label: const Text('Receita'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _abrir(
+              const TransacaoFormScreen(tipoInicial: TipoTransacao.despesa),
+            ),
+            icon: Icon(Icons.arrow_downward, color: Colors.red.shade700),
+            label: const Text('Despesa'),
+          ),
+        ),
+      ],
     );
   }
 }
