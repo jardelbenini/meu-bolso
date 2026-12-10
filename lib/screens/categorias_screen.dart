@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/categoria.dart';
 import '../models/tipo_transacao.dart';
-import '../services/armazenamento_exception.dart';
 import '../services/categoria_service.dart';
+import '../utils/erros.dart';
+import '../widgets/erro_carregamento.dart';
 import '../widgets/categoria_avatar.dart';
 import 'categoria_form_screen.dart';
 
@@ -21,7 +22,8 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
   List<Categoria> _categorias = [];
   TipoTransacao _tipoSelecionado = TipoTransacao.despesa;
   bool _carregando = true;
-  String? _erro;
+  /// Erro do último carregamento; `null` quando deu certo.
+  Object? _erro;
 
   @override
   void initState() {
@@ -38,10 +40,8 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
       final categorias = await _service.listar();
       if (!mounted) return;
       setState(() => _categorias = categorias);
-    } on ArmazenamentoException catch (e) {
-      if (mounted) setState(() => _erro = e.mensagem);
-    } catch (_) {
-      if (mounted) setState(() => _erro = 'Não foi possível carregar as categorias.');
+    } catch (e) {
+      if (mounted) setState(() => _erro = e);
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -85,9 +85,12 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
       await _service.excluir(categoria.id);
       _mostrarMensagem('Categoria excluída.');
       _carregar();
-    } on ArmazenamentoException catch (e) {
-      // Ex.: categoria em uso por transações.
-      _mostrarMensagem(e.mensagem, erro: true);
+    } catch (e) {
+      // Ex.: categoria em uso por transações, ou uma falha inesperada.
+      _mostrarMensagem(
+        Erros.mensagem(e, 'Não foi possível excluir a categoria.'),
+        erro: true,
+      );
     }
   }
 
@@ -138,18 +141,10 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
     }
 
     if (_erro != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_erro!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton(onPressed: _carregar, child: const Text('Tentar novamente')),
-            ],
-          ),
-        ),
+      return ErroCarregamento(
+        erro: _erro!,
+        mensagemPadrao: 'Não foi possível carregar as categorias.',
+        onTentarNovamente: _carregar,
       );
     }
 

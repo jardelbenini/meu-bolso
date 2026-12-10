@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Mensagem centralizada com ícone e, opcionalmente, um botão de ação.
-/// Usada para listas vazias, buscas sem resultado e erros de carregamento.
+/// Usada para listas vazias e buscas sem resultado (erros de carregamento
+/// usam o `ErroCarregamento`).
 class EstadoVazio extends StatelessWidget {
   final IconData icone;
   final String mensagem;
@@ -15,15 +16,6 @@ class EstadoVazio extends StatelessWidget {
     this.textoAcao,
     this.onAcao,
   });
-
-  /// Atalho para o estado de erro com botão "Tentar novamente".
-  const EstadoVazio.erro({
-    super.key,
-    required this.mensagem,
-    required VoidCallback onTentarNovamente,
-  }) : icone = Icons.error_outline,
-       textoAcao = 'Tentar novamente',
-       onAcao = onTentarNovamente;
 
   @override
   Widget build(BuildContext context) {

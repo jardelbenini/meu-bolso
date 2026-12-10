@@ -181,9 +181,27 @@ salva como uma lista JSON em uma chave própria:
 | `categorias` | Lista de categorias (`Categoria.toMap`) |
 | `transacoes` | Lista de transações (`Transacao.toMap`), com a data em ISO 8601 |
 
-Se os dados salvos estiverem corrompidos, o `DatabaseService` gera uma
-`ArmazenamentoException` com uma mensagem amigável, e a tela mostra o erro
-com a opção "Tentar novamente".
+### Tratamento de erros
+
+- **Mensagens para o usuário:** erros de dados e de regras de negócio usam a
+  `ArmazenamentoException`, que já traz uma mensagem em português (ex.: "Esta
+  categoria está em uso por 2 transação(ões)"). Outros erros, que podem ter
+  um texto técnico, aparecem com uma mensagem genérica (`Erros.mensagem`).
+- **Ao carregar:** todas as telas mostram o erro com o botão "Tentar
+  novamente" (widget `ErroCarregamento`).
+- **Ao salvar ou excluir:** qualquer falha mostra um aviso vermelho e a
+  tela volta ao estado normal, sem ficar travada carregando.
+- **Dados corrompidos:** se o conteúdo salvo no navegador não puder ser
+  lido (JSON inválido, item fora do formato ou registro sem campos
+  obrigatórios), tentar de novo não resolve. Por isso a tela de erro
+  oferece **"Apagar dados corrompidos"**, com confirmação. O
+  `RecuperacaoService` apaga só a coleção com problema e guarda uma cópia
+  em `<chave>_backup`. Se as categorias forem apagadas, as padrão são
+  recriadas.
+- **Erros inesperados:** `Erros.instalarTratadoresGlobais()` (chamado no
+  `main`) registra no console qualquer erro não tratado e mostra o aviso
+  "Ocorreu um erro inesperado". Em produção, um componente que falhar ao
+  ser desenhado mostra uma mensagem no lugar da tela cinza.
 
 ### Navegação
 
@@ -207,7 +225,7 @@ tela de detalhes, o app volta para a tela anterior com a lista atualizada.
 
 ## Testes
 
-São 36 testes em `test/`:
+São 47 testes em `test/`:
 
 | Arquivo | O que verifica |
 |---|---|
@@ -216,6 +234,7 @@ São 36 testes em `test/`:
 | `filtro_transacoes_test.dart` | Busca sem acentos, filtros e ordenação |
 | `dados_graficos_test.dart` | Meses do gráfico de barras e fatias da pizza |
 | `relatorio_pdf_test.dart` | Geração do PDF (com e sem dados, várias páginas) |
+| `tratamento_erros_test.dart` | Dados corrompidos, recuperação com backup e telas de erro |
 | `categoria_form_test.dart`, `transacao_form_test.dart` | Mensagens de validação dos formulários |
 | `navegacao_test.dart`, `widget_test.dart` | Abas, telas com e sem dados e ausência de overflow em largura de celular |
 
@@ -227,4 +246,4 @@ commits (`git log`).
 | Integrante | Responsabilidades |
 |---|---|
 | Jardel | Estrutura do projeto e modelos, serviço de transações, formulário e detalhes de transação, dashboard e widgets, relatório em PDF |
-| Alexson | Armazenamento local e serviço de categorias, telas de categorias, lista com busca e filtros, gráficos, documentação |
+| Alexson | Armazenamento local e serviço de categorias, telas de categorias, lista com busca e filtros, gráficos, documentação, tratamento de erros |

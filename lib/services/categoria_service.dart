@@ -32,9 +32,11 @@ class CategoriaService {
       await _salvarTodas(categoriasPadrao);
     }
 
-    final mapas = await _db.lerLista(DatabaseService.chaveCategorias);
-    final categorias = mapas
-        .map(Categoria.fromMap)
+    final todas = await _db.lerObjetos(
+      DatabaseService.chaveCategorias,
+      Categoria.fromMap,
+    );
+    final categorias = todas
         .where((c) => tipo == null || c.tipo == tipo)
         .toList();
 

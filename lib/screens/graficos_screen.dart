@@ -6,6 +6,7 @@ import '../models/transacao.dart';
 import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
 import '../utils/dados_graficos.dart';
+import '../widgets/erro_carregamento.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/grafico_barras_mensal.dart';
 import '../widgets/grafico_pizza_categorias.dart';
@@ -31,7 +32,8 @@ class _GraficosScreenState extends State<GraficosScreen> {
   List<Transacao> _transacoes = [];
   Map<String, Categoria> _categoriasPorId = {};
   bool _carregando = true;
-  String? _erro;
+  /// Erro do último carregamento; `null` quando deu certo.
+  Object? _erro;
 
   @override
   void initState() {
@@ -52,10 +54,8 @@ class _GraficosScreenState extends State<GraficosScreen> {
         _transacoes = transacoes;
         _categoriasPorId = {for (final c in categorias) c.id: c};
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() => _erro = 'Não foi possível carregar os gráficos.');
-      }
+    } catch (e) {
+      if (mounted) setState(() => _erro = e);
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -72,7 +72,11 @@ class _GraficosScreenState extends State<GraficosScreen> {
   Widget _buildCorpo() {
     if (_carregando) return const Center(child: CircularProgressIndicator());
     if (_erro != null) {
-      return EstadoVazio.erro(mensagem: _erro!, onTentarNovamente: _carregar);
+      return ErroCarregamento(
+        erro: _erro!,
+        mensagemPadrao: 'Não foi possível carregar os gráficos.',
+        onTentarNovamente: _carregar,
+      );
     }
 
     final resumo = ResumoMensal.calcular(

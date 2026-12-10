@@ -6,6 +6,7 @@ import '../models/transacao.dart';
 import '../services/armazenamento_exception.dart';
 import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
+import '../utils/erros.dart';
 import '../utils/formatadores.dart';
 import '../utils/validadores.dart';
 import '../widgets/categoria_avatar.dart';
@@ -88,10 +89,13 @@ class _TransacaoFormScreenState extends State<TransacaoFormScreen> {
       final categorias = await _categoriaService.listar();
       if (!mounted) return;
       setState(() => _categorias = categorias);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(
-          () => _erroCategorias = 'Não foi possível carregar as categorias.',
+          () => _erroCategorias = Erros.mensagem(
+            e,
+            'Não foi possível carregar as categorias.',
+          ),
         );
       }
     } finally {

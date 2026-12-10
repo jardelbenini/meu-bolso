@@ -36,16 +36,48 @@ class DatabaseService {
 
     try {
       final dados = jsonDecode(texto) as List<dynamic>;
-      return dados.cast<Map<String, dynamic>>();
+      // Converte tudo aqui (e não de forma preguiçosa com `cast`) para que
+      // um item inválido seja detectado dentro deste try.
+      return [for (final item in dados) Map<String, dynamic>.from(item as Map)];
     } on FormatException {
       throw const ArmazenamentoException(
         'Os dados salvos estão corrompidos e não puderam ser lidos.',
+        dadosCorrompidos: true,
       );
     } on TypeError {
       throw const ArmazenamentoException(
         'Os dados salvos estão em um formato inesperado.',
+        dadosCorrompidos: true,
       );
     }
+  }
+
+  /// Lê a lista da [chave] e converte cada item com [fromMap]
+  /// (ex.: `Transacao.fromMap`). Um registro sem os campos obrigatórios
+  /// vira uma [ArmazenamentoException] em vez de um erro genérico.
+  Future<List<T>> lerObjetos<T>(
+    String chave,
+    T Function(Map<String, dynamic>) fromMap,
+  ) async {
+    final mapas = await lerLista(chave);
+    try {
+      return mapas.map(fromMap).toList();
+    } on TypeError {
+      throw const ArmazenamentoException(
+        'Há registros incompletos nos dados salvos.',
+        dadosCorrompidos: true,
+      );
+    }
+  }
+
+  /// Apaga os dados da [chave] para o app voltar a funcionar quando eles
+  /// estão corrompidos. O conteúdo original não é perdido: fica guardado em
+  /// a chave de backup (ex.: "transacoes_backup") para uma eventual análise.
+  Future<void> descartar(String chave) async {
+    final prefs = await _prefs;
+    final texto = prefs.getString(chave);
+    if (texto != null) await prefs.setString('${chave}_backup', texto);
+    await prefs.remove(chave);
   }
 
   /// Substitui a lista salva na [chave] pelos [itens] informados.

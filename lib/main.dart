@@ -4,8 +4,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'screens/principal_screen.dart';
+import 'utils/erros.dart';
 
 Future<void> main() async {
+  // Erros não tratados viram um aviso na tela em vez de travar o app.
+  Erros.instalarTratadoresGlobais();
   // Carrega nomes de meses/dias em português antes de abrir o app,
   // usados pelo DateFormat (ex.: "Dezembro 2026").
   await initializeDateFormatting('pt_BR');
@@ -22,6 +25,7 @@ class MeuBolsoApp extends StatelessWidget {
     return MaterialApp(
       title: 'Meu Bolso',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: Erros.mensageiro,
       // Português nos componentes prontos (calendário, botões "Cancelar").
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],

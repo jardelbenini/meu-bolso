@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../models/categoria.dart';
 import '../models/transacao.dart';
-import '../services/armazenamento_exception.dart';
 import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
 import '../utils/formatadores.dart';
+import '../utils/erros.dart';
+import '../widgets/erro_carregamento.dart';
 import '../widgets/categoria_avatar.dart';
 import '../widgets/confirmacao_dialog.dart';
 import 'transacao_form_screen.dart';
@@ -33,7 +34,8 @@ class _TransacaoDetalhesScreenState extends State<TransacaoDetalhesScreen> {
   Categoria? _categoria;
   bool _carregando = true;
   bool _excluindo = false;
-  String? _erro;
+  /// Erro do último carregamento; `null` quando deu certo.
+  Object? _erro;
 
   /// Indica à tela anterior que ela precisa recarregar os dados.
   bool _alterou = false;
@@ -59,9 +61,9 @@ class _TransacaoDetalhesScreenState extends State<TransacaoDetalhesScreen> {
         _transacao = transacao;
         _categoria = categoria;
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _erro = 'Não foi possível carregar a transação.');
+        setState(() => _erro = e);
       }
     } finally {
       if (mounted) setState(() => _carregando = false);
@@ -98,15 +100,11 @@ class _TransacaoDetalhesScreenState extends State<TransacaoDetalhesScreen> {
         context,
       ).showSnackBar(const SnackBar(content: Text('Transação excluída.')));
       Navigator.pop(context, true);
-    } on ArmazenamentoException catch (e) {
+    } catch (e) {
+      // Qualquer falha (não só as previstas) devolve a tela ao normal.
       if (!mounted) return;
       setState(() => _excluindo = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.mensagem),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
+      Erros.mostrar(context, e, 'Não foi possível excluir a transação.');
     }
   }
 
@@ -146,18 +144,10 @@ class _TransacaoDetalhesScreenState extends State<TransacaoDetalhesScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_erro != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_erro!),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _carregar,
-              child: const Text('Tentar novamente'),
-            ),
-          ],
-        ),
+      return ErroCarregamento(
+        erro: _erro!,
+        mensagemPadrao: 'Não foi possível carregar a transação.',
+        onTentarNovamente: _carregar,
       );
     }
 

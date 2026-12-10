@@ -3,7 +3,12 @@
 class ArmazenamentoException implements Exception {
   final String mensagem;
 
-  const ArmazenamentoException(this.mensagem);
+  /// `true` quando os dados gravados no navegador não puderam ser lidos.
+  /// Nesse caso tentar de novo não resolve: a tela oferece apagar os dados
+  /// corrompidos (ver `DatabaseService.descartarCorrompidos`).
+  final bool dadosCorrompidos;
+
+  const ArmazenamentoException(this.mensagem, {this.dadosCorrompidos = false});
 
   @override
   String toString() => mensagem;

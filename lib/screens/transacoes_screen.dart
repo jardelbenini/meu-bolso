@@ -7,6 +7,7 @@ import '../models/transacao.dart';
 import '../services/categoria_service.dart';
 import '../services/transacao_service.dart';
 import '../utils/formatadores.dart';
+import '../widgets/erro_carregamento.dart';
 import '../widgets/transacao_tile.dart';
 import 'transacao_detalhes_screen.dart';
 import 'transacao_form_screen.dart';
@@ -30,7 +31,8 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
   FiltroTransacoes _filtro = const FiltroTransacoes();
 
   bool _carregando = true;
-  String? _erro;
+  /// Erro do último carregamento; `null` quando deu certo.
+  Object? _erro;
 
   @override
   void initState() {
@@ -58,9 +60,9 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
         _categoriasPorId = {for (final c in categorias) c.id: c};
         _transacoes = transacoes;
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _erro = 'Não foi possível carregar as transações.');
+        setState(() => _erro = e);
       }
     } finally {
       if (mounted) setState(() => _carregando = false);
@@ -275,18 +277,10 @@ class _TransacoesScreenState extends State<TransacoesScreen> {
     if (_carregando) return const Center(child: CircularProgressIndicator());
 
     if (_erro != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_erro!),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _carregar,
-              child: const Text('Tentar novamente'),
-            ),
-          ],
-        ),
+      return ErroCarregamento(
+        erro: _erro!,
+        mensagemPadrao: 'Não foi possível carregar as transações.',
+        onTentarNovamente: _carregar,
       );
     }
 

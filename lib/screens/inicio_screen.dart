@@ -7,6 +7,8 @@ import '../models/transacao.dart';
 import '../services/categoria_service.dart';
 import '../services/relatorio_pdf_service.dart';
 import '../services/transacao_service.dart';
+import '../utils/erros.dart';
+import '../widgets/erro_carregamento.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/saldo_card.dart';
 import '../widgets/seletor_mes.dart';
@@ -41,7 +43,8 @@ class _InicioScreenState extends State<InicioScreen> {
   Map<String, Categoria> _categoriasPorId = {};
   bool _carregando = true;
   bool _exportando = false;
-  String? _erro;
+  /// Erro do último carregamento; `null` quando deu certo.
+  Object? _erro;
 
   @override
   void initState() {
@@ -62,10 +65,8 @@ class _InicioScreenState extends State<InicioScreen> {
         _transacoes = transacoes;
         _categoriasPorId = {for (final c in categorias) c.id: c};
       });
-    } catch (_) {
-      if (mounted) {
-        setState(() => _erro = 'Não foi possível carregar os lançamentos.');
-      }
+    } catch (e) {
+      if (mounted) setState(() => _erro = e);
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -90,9 +91,13 @@ class _InicioScreenState extends State<InicioScreen> {
         transacoes: _transacoes,
         categoriasPorId: _categoriasPorId,
       );
-    } catch (_) {
+    } catch (e) {
       mensageiro.showSnackBar(
-        const SnackBar(content: Text('Não foi possível gerar o relatório.')),
+        SnackBar(
+          content: Text(
+            Erros.mensagem(e, 'Não foi possível gerar o relatório.'),
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _exportando = false);
@@ -132,7 +137,11 @@ class _InicioScreenState extends State<InicioScreen> {
   Widget _buildCorpo() {
     if (_carregando) return const Center(child: CircularProgressIndicator());
     if (_erro != null) {
-      return EstadoVazio.erro(mensagem: _erro!, onTentarNovamente: _carregar);
+      return ErroCarregamento(
+        erro: _erro!,
+        mensagemPadrao: 'Não foi possível carregar os lançamentos.',
+        onTentarNovamente: _carregar,
+      );
     }
 
     // Os cálculos usam a lista já carregada: trocar de mês não acessa o

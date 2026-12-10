@@ -15,8 +15,10 @@ class TransacaoService {
 
   /// Lista todas as transações, da mais recente para a mais antiga.
   Future<List<Transacao>> listar() async {
-    final mapas = await _db.lerLista(DatabaseService.chaveTransacoes);
-    final transacoes = mapas.map(Transacao.fromMap).toList();
+    final transacoes = await _db.lerObjetos(
+      DatabaseService.chaveTransacoes,
+      Transacao.fromMap,
+    );
     transacoes.sort((a, b) => b.data.compareTo(a.data));
     return transacoes;
   }
