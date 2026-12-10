@@ -5,6 +5,7 @@ import '../models/resumo_mensal.dart';
 import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
 import '../services/categoria_service.dart';
+import '../services/relatorio_pdf_service.dart';
 import '../services/transacao_service.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/saldo_card.dart';
@@ -33,11 +34,13 @@ class _InicioScreenState extends State<InicioScreen> {
 
   final _transacaoService = TransacaoService();
   final _categoriaService = CategoriaService();
+  final _relatorioService = RelatorioPdfService();
 
   DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
   List<Transacao> _transacoes = [];
   Map<String, Categoria> _categoriasPorId = {};
   bool _carregando = true;
+  bool _exportando = false;
   String? _erro;
 
   @override
@@ -77,10 +80,46 @@ class _InicioScreenState extends State<InicioScreen> {
     if (alterou == true) _carregar();
   }
 
+  /// Gera o relatório em PDF do mês exibido e baixa o arquivo.
+  Future<void> _exportarPdf() async {
+    setState(() => _exportando = true);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await _relatorioService.exportar(
+        mes: _mes,
+        transacoes: _transacoes,
+        categoriasPorId: _categoriasPorId,
+      );
+    } catch (_) {
+      mensageiro.showSnackBar(
+        const SnackBar(content: Text('Não foi possível gerar o relatório.')),
+      );
+    } finally {
+      if (mounted) setState(() => _exportando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Só dá para exportar depois que os dados carregaram sem erro.
+    final podeExportar = !_carregando && _erro == null && !_exportando;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Meu Bolso')),
+      appBar: AppBar(
+        title: const Text('Meu Bolso'),
+        actions: [
+          IconButton(
+            tooltip: 'Exportar relatório em PDF',
+            onPressed: podeExportar ? _exportarPdf : null,
+            icon: _exportando
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _abrir(const TransacaoFormScreen()),
         icon: const Icon(Icons.add),
