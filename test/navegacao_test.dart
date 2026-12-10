@@ -71,5 +71,33 @@ void main() {
     await tester.tap(find.text('Transações'));
     await tester.pumpAndSettle();
     expect(find.text('2 transação(ões)'), findsOneWidget);
+
+    await tester.tap(find.text('Gráficos').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Despesas por categoria'), findsOneWidget);
+    // Legenda da pizza com a única categoria de despesa do mês.
+    expect(find.text('Mercado'), findsOneWidget);
+    expect(find.text('100,0%'), findsOneWidget);
+
+    // Tocar na legenda destaca a categoria no centro da rosca.
+    await tester.tap(find.text('Mercado'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total'), findsNothing);
+  });
+
+  testWidgets('aba de gráficos sem lançamentos mostra mensagens', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MeuBolsoApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gráficos'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nenhuma despesa neste mês.'), findsOneWidget);
+    expect(find.text('Nenhum lançamento neste período.'), findsOneWidget);
   });
 }

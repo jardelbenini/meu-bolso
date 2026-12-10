@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'categorias_screen.dart';
+import 'graficos_screen.dart';
 import 'inicio_screen.dart';
 import 'transacoes_screen.dart';
 
@@ -25,6 +26,8 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
       case 1:
         return const TransacoesScreen();
       case 2:
+        return const GraficosScreen();
+      case 3:
         return const CategoriasScreen();
       default:
         return InicioScreen(onVerTodas: () => _irParaAba(1));
@@ -52,6 +55,11 @@ class _PrincipalScreenState extends State<PrincipalScreen> {
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long),
             label: 'Transações',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.pie_chart_outline),
+            selectedIcon: Icon(Icons.pie_chart),
+            label: 'Gráficos',
           ),
           NavigationDestination(
             icon: Icon(Icons.category_outlined),
