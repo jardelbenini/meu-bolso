@@ -1,17 +1,230 @@
-# meu_bolso
+# Meu Bolso
 
-A new Flutter project.
+Aplicativo de **controle financeiro pessoal** feito em Flutter. Permite
+registrar receitas e despesas, organizá-las em categorias, acompanhar o saldo
+de cada mês, visualizar gráficos e exportar um relatório em PDF.
 
-## Getting Started
+Os dados ficam salvos **no próprio navegador**, sem servidor nem cadastro.
 
-This project is a starting point for a Flutter application.
+## Funcionalidades
 
-A few resources to get you started if this is your first Flutter project:
+**Transações (receitas e despesas)**
+- Cadastro, edição, exclusão (com confirmação) e tela de detalhes.
+- Validação no formulário: descrição entre 3 e 60 caracteres, valor maior
+  que zero (aceita `1234,56`, `1.234,56` e `R$ 10,00`), data e categoria
+  obrigatórias.
+- A categoria precisa ser do mesmo tipo da transação (receita ou despesa).
+  Essa regra é conferida também no serviço, não só na tela.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+**Lista de transações**
+- Busca por descrição, observação ou nome da categoria, sem diferenciar
+  maiúsculas nem acentos ("alimentacao" encontra "Alimentação").
+- Filtros por tipo, categoria e mês.
+- Ordenação por data, valor ou descrição.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+**Categorias**
+- 11 categorias padrão criadas na primeira execução.
+- Cadastro e edição com nome, tipo, ícone e cor.
+- Não permite duas categorias com o mesmo nome e tipo.
+- Não permite excluir uma categoria que ainda esteja em uso por alguma transação.
+
+**Início (dashboard)**
+- Saldo, total de receitas e total de despesas do mês, com navegação entre meses.
+- Últimos lançamentos do mês e atalhos para lançar receita ou despesa.
+
+**Recursos adicionais**
+- **Gráficos interativos** ([fl_chart](https://pub.dev/packages/fl_chart)):
+  - pizza das despesas por categoria: tocar em uma fatia mostra o valor dela;
+  - barras com receitas x despesas dos últimos 6 meses.
+- **Relatório em PDF** ([pdf](https://pub.dev/packages/pdf) +
+  [printing](https://pub.dev/packages/printing)), gerado na tela inicial.
+  Traz o resumo do mês, as despesas por categoria e a lista de lançamentos,
+  e é baixado pelo navegador.
+
+## Tecnologias
+
+| Item | Uso |
+|---|---|
+| Flutter 3.44 / Dart 3.12 | Interface (Material 3), executado no **Flutter Web** |
+| shared_preferences | Persistência local (localStorage do navegador) |
+| intl + flutter_localizations | Datas, moeda (R$) e componentes em português |
+| fl_chart | Gráficos |
+| pdf + printing | Geração e download do relatório |
+| flutter_test | Testes de unidade e de widgets |
+
+## Como executar
+
+Pré-requisito: [Flutter SDK](https://docs.flutter.dev/get-started/install)
+instalado e o Google Chrome.
+
+```bash
+git clone https://github.com/jardelbenini/meu-bolso.git
+cd meu-bolso
+flutter pub get
+flutter run -d chrome
+```
+
+Para rodar os testes:
+
+```bash
+flutter test
+```
+
+Para gerar a versão de produção (fica em `build/web`):
+
+```bash
+flutter build web
+```
+
+## Arquitetura
+
+O código está dividido em camadas. As telas não acessam o armazenamento
+direto: elas chamam os **serviços**, que aplicam as regras de negócio e
+usam o `DatabaseService` para ler e gravar os dados.
+
+```mermaid
+flowchart TD
+    subgraph UI["Telas e widgets (lib/screens, lib/widgets)"]
+        P[PrincipalScreen<br/>abas] --> I[InicioScreen]
+        P --> T[TransacoesScreen]
+        P --> G[GraficosScreen]
+        P --> C[CategoriasScreen]
+    end
+
+    subgraph Servicos["Serviços (lib/services)"]
+        TS[TransacaoService]
+        CS[CategoriaService]
+        RS[RelatorioPdfService]
+        DB[DatabaseService]
+    end
+
+    I --> TS & CS & RS
+    T --> TS & CS
+    G --> TS & CS
+    C --> CS
+    TS --> CS
+    TS --> DB
+    CS --> DB
+    DB --> SP[(shared_preferences<br/>localStorage)]
+    RS --> PDF[[Arquivo PDF]]
+```
+
+### Estrutura de pastas
+
+```
+lib/
+├── main.dart          # Tema, idioma (pt-BR) e tela inicial
+├── models/            # Transacao, Categoria, TipoTransacao, ResumoMensal, FiltroTransacoes
+├── services/          # Regras de negócio e acesso aos dados
+├── screens/           # Telas do aplicativo
+├── widgets/           # Componentes reutilizáveis (cards, gráficos, avatar, diálogos)
+└── utils/             # Formatação, validação, ícones e dados dos gráficos
+test/                  # Testes de unidade e de widgets
+```
+
+### Modelo de dados
+
+```mermaid
+classDiagram
+    direction LR
+
+    class TipoTransacao {
+        <<enumeration>>
+        receita
+        despesa
+    }
+
+    class Categoria {
+        String id
+        String nome
+        TipoTransacao tipo
+        String icone
+        int cor
+    }
+
+    class Transacao {
+        String id
+        String descricao
+        double valor
+        DateTime data
+        TipoTransacao tipo
+        String categoriaId
+        String? observacao
+        valorComSinal() double
+        pertenceAoMes(ano, mes) bool
+    }
+
+    class ResumoMensal {
+        int ano
+        int mes
+        double totalReceitas
+        double totalDespesas
+        Map despesasPorCategoria
+        saldo() double
+        calcular(transacoes, ano, mes)$ ResumoMensal
+    }
+
+    Transacao "*" --> "1" Categoria : categoriaId
+    Transacao --> TipoTransacao
+    Categoria --> TipoTransacao
+    ResumoMensal ..> Transacao : calculado a partir de
+```
+
+### Armazenamento
+
+O app roda no navegador, onde o `sqflite` não funciona. Por isso usamos o
+`shared_preferences`, que na Web grava no `localStorage`. Cada coleção é
+salva como uma lista JSON em uma chave própria:
+
+| Chave | Conteúdo |
+|---|---|
+| `categorias` | Lista de categorias (`Categoria.toMap`) |
+| `transacoes` | Lista de transações (`Transacao.toMap`), com a data em ISO 8601 |
+
+Se os dados salvos estiverem corrompidos, o `DatabaseService` gera uma
+`ArmazenamentoException` com uma mensagem amigável, e a tela mostra o erro
+com a opção "Tentar novamente".
+
+### Navegação
+
+```mermaid
+flowchart LR
+    Inicio[Início] -->|Lançar / Receita / Despesa| Form[Formulário de transação]
+    Inicio -->|toque em um lançamento| Det[Detalhes da transação]
+    Inicio -->|ícone PDF| Pdf[[Download do relatório]]
+    Inicio -->|Ver todas| Lista[Transações]
+    Lista -->|toque| Det
+    Lista -->|+| Form
+    Det -->|Editar| Form
+    Graf[Gráficos] -->|troca de mês| Graf
+    Cat[Categorias] -->|+ / toque| CatForm[Formulário de categoria]
+```
+
+As quatro abas (Início, Transações, Gráficos e Categorias) ficam na barra de
+navegação inferior. Ao trocar de aba, a tela é recarregada, então uma
+alteração feita em uma aba já aparece nas outras. Ao excluir uma transação na
+tela de detalhes, o app volta para a tela anterior com a lista atualizada.
+
+## Testes
+
+São 36 testes em `test/`:
+
+| Arquivo | O que verifica |
+|---|---|
+| `categoria_service_test.dart` | CRUD de categorias, nome duplicado, exclusão de categoria em uso |
+| `transacao_service_test.dart` | CRUD de transações, validações e resumo mensal |
+| `filtro_transacoes_test.dart` | Busca sem acentos, filtros e ordenação |
+| `dados_graficos_test.dart` | Meses do gráfico de barras e fatias da pizza |
+| `relatorio_pdf_test.dart` | Geração do PDF (com e sem dados, várias páginas) |
+| `categoria_form_test.dart`, `transacao_form_test.dart` | Mensagens de validação dos formulários |
+| `navegacao_test.dart`, `widget_test.dart` | Abas, telas com e sem dados e ausência de overflow em largura de celular |
+
+## Equipe
+
+Trabalho desenvolvido em dupla. A divisão pode ser conferida no histórico de
+commits (`git log`).
+
+| Integrante | Responsabilidades |
+|---|---|
+| Jardel | Estrutura do projeto e modelos, serviço de transações, formulário e detalhes de transação, dashboard e widgets, relatório em PDF |
+| Alexson | Armazenamento local e serviço de categorias, telas de categorias, lista com busca e filtros, gráficos, documentação |

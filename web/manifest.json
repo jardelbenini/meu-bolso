@@ -1,11 +1,11 @@
 {
-    "name": "meu_bolso",
-    "short_name": "meu_bolso",
+    "name": "Meu Bolso",
+    "short_name": "Meu Bolso",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Meu Bolso: controle financeiro pessoal.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
