@@ -5,9 +5,11 @@ import '../models/resumo_mensal.dart';
 import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
 import '../services/categoria_service.dart';
+import '../services/dados_exemplo_service.dart';
 import '../services/relatorio_pdf_service.dart';
 import '../services/transacao_service.dart';
 import '../utils/erros.dart';
+import '../widgets/confirmacao_dialog.dart';
 import '../widgets/erro_carregamento.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/saldo_card.dart';
@@ -37,6 +39,7 @@ class _InicioScreenState extends State<InicioScreen> {
   final _transacaoService = TransacaoService();
   final _categoriaService = CategoriaService();
   final _relatorioService = RelatorioPdfService();
+  final _exemploService = DadosExemploService();
 
   DateTime _mes = DateTime(DateTime.now().year, DateTime.now().month);
   List<Transacao> _transacoes = [];
@@ -104,6 +107,47 @@ class _InicioScreenState extends State<InicioScreen> {
     }
   }
 
+  /// Insere (ou substitui) os lançamentos de exemplo para testar o app.
+  Future<void> _carregarExemplos() async {
+    try {
+      final quantidade = await _exemploService.carregar();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$quantidade lançamentos de exemplo inseridos.')),
+      );
+      _carregar();
+    } catch (e) {
+      if (mounted) {
+        Erros.mostrar(context, e, 'Não foi possível inserir os exemplos.');
+      }
+    }
+  }
+
+  /// Remove apenas os lançamentos de exemplo (os do usuário ficam).
+  Future<void> _removerExemplos() async {
+    final confirmou = await confirmar(
+      context,
+      titulo: 'Remover dados de exemplo',
+      mensagem:
+          'Os lançamentos de exemplo serão removidos. '
+          'Os lançamentos que você cadastrou continuam salvos.',
+      textoConfirmar: 'Remover',
+    );
+    if (!confirmou) return;
+    try {
+      final quantidade = await _exemploService.remover();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$quantidade lançamentos de exemplo removidos.')),
+      );
+      _carregar();
+    } catch (e) {
+      if (mounted) {
+        Erros.mostrar(context, e, 'Não foi possível remover os exemplos.');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Só dá para exportar depois que os dados carregaram sem erro.
@@ -122,6 +166,29 @@ class _InicioScreenState extends State<InicioScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.picture_as_pdf_outlined),
+          ),
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Mais opções',
+            enabled: !_carregando && _erro == null,
+            onSelected: (acao) => acao(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _carregarExemplos,
+                child: const ListTile(
+                  leading: Icon(Icons.dataset_outlined),
+                  title: Text('Carregar dados de exemplo'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: _removerExemplos,
+                child: const ListTile(
+                  leading: Icon(Icons.delete_outline),
+                  title: Text('Remover dados de exemplo'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -169,11 +236,16 @@ class _InicioScreenState extends State<InicioScreen> {
           const SizedBox(height: 24),
           Row(
             children: [
-              Text(
-                'Últimos lançamentos',
-                style: Theme.of(context).textTheme.titleMedium,
+              // Expanded + reticências: em telas estreitas o título encolhe
+              // em vez de empurrar o botão "Ver todas" para fora da tela.
+              Expanded(
+                child: Text(
+                  'Últimos lançamentos',
+                  style: Theme.of(context).textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const Spacer(),
               if (doMes.length > _limiteRecentes && widget.onVerTodas != null)
                 TextButton(
                   onPressed: widget.onVerTodas,

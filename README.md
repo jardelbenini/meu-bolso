@@ -32,6 +32,15 @@ Os dados ficam salvos **no próprio navegador**, sem servidor nem cadastro.
 - Saldo, total de receitas e total de despesas do mês, com navegação entre meses.
 - Últimos lançamentos do mês e atalhos para lançar receita ou despesa.
 
+**Dados de exemplo (para testar o app)**
+- No Início, o menu **⋮ > Carregar dados de exemplo** insere cerca de 6 meses
+  de receitas e despesas variadas: salário, freelance, aluguel, mercado,
+  transporte e outras. Um dos meses tem saldo negativo, por causa de uma
+  compra grande. Assim dá para ver os gráficos, os filtros e o PDF sem
+  precisar digitar nada.
+- **⋮ > Remover dados de exemplo** apaga só esses lançamentos. Os
+  cadastrados pelo usuário continuam salvos.
+
 **Recursos adicionais**
 - **Gráficos interativos** ([fl_chart](https://pub.dev/packages/fl_chart)):
   - pizza das despesas por categoria: tocar em uma fatia mostra o valor dela;
@@ -63,6 +72,9 @@ cd meu-bolso
 flutter pub get
 flutter run -d chrome
 ```
+
+Com o app aberto, use **⋮ > Carregar dados de exemplo** no Início para
+preencher o app com lançamentos de teste.
 
 Para rodar os testes:
 
@@ -225,7 +237,7 @@ tela de detalhes, o app volta para a tela anterior com a lista atualizada.
 
 ## Testes
 
-São 47 testes em `test/`:
+São 52 testes em `test/`:
 
 | Arquivo | O que verifica |
 |---|---|
@@ -234,6 +246,7 @@ São 47 testes em `test/`:
 | `filtro_transacoes_test.dart` | Busca sem acentos, filtros e ordenação |
 | `dados_graficos_test.dart` | Meses do gráfico de barras e fatias da pizza |
 | `relatorio_pdf_test.dart` | Geração do PDF (com e sem dados, várias páginas) |
+| `dados_exemplo_test.dart` | Dados de exemplo válidos, carregar sem duplicar, remover sem apagar os do usuário, abas sem overflow |
 | `tratamento_erros_test.dart` | Dados corrompidos, recuperação com backup e telas de erro |
 | `categoria_form_test.dart`, `transacao_form_test.dart` | Mensagens de validação dos formulários |
 | `navegacao_test.dart`, `widget_test.dart` | Abas, telas com e sem dados e ausência de overflow em largura de celular |
