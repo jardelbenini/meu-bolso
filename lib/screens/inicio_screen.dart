@@ -94,7 +94,8 @@ class _InicioScreenState extends State<InicioScreen> {
         transacoes: _transacoes,
         categoriasPorId: _categoriasPorId,
       );
-    } catch (e) {
+    } catch (e, pilha) {
+      Erros.registrar('exportar PDF', e, pilha);
       mensageiro.showSnackBar(
         SnackBar(
           content: Text(

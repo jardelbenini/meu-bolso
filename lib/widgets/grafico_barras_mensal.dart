@@ -47,13 +47,16 @@ class GraficoBarrasMensal extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 44,
+                    // Largura suficiente para "10,5 mil" numa linha só.
+                    reservedSize: 60,
                     interval: maxY / 4,
                     getTitlesWidget: (valor, meta) => SideTitleWidget(
                       meta: meta,
                       child: Text(
                         _abreviado(valor),
                         style: Theme.of(context).textTheme.bodySmall,
+                        maxLines: 1,
+                        softWrap: false,
                       ),
                     ),
                   ),

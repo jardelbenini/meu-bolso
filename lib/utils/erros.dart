@@ -19,6 +19,12 @@ class Erros {
     return erro is ArmazenamentoException ? erro.mensagem : padrao;
   }
 
+  /// Registra no console os detalhes técnicos de um erro tratado. O
+  /// usuário vê só a mensagem amigável; o desenvolvedor vê a causa real.
+  static void registrar(String operacao, Object erro, StackTrace pilha) {
+    debugPrint('Erro ao $operacao: $erro\n$pilha');
+  }
+
   /// Indica se o erro veio de dados corrompidos no navegador.
   static bool dadosCorrompidos(Object erro) =>
       erro is ArmazenamentoException && erro.dadosCorrompidos;
